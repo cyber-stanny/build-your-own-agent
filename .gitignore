@@ -22,3 +22,6 @@ patterns/file-organizer-agent/messy-files/
 # case-study 运行产物
 case-study/runtime/sessions/*.db*
 case-study/runtime/memory/state.json
+
+# 本地会话交接
+CLAUDE.local.md

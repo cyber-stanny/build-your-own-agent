@@ -9,26 +9,24 @@
 ## 学完你能做到
 
 1. 讲清楚 agent 是怎么工作的：循环、工具、上下文、记忆。
-2. 不用框架，自己写一个 150 行左右、能真正干活的 agent，接上真实模型跑起来。
+2. 读懂一个 150 行左右、不依赖框架、能真正干活的 agent，知道每一部分的作用，并能接上真实模型运行它。
 3. 让 agent 做更复杂的任务：先列计划再动手，把子任务交给 sub-agent。
 4. 给 agent 接上知识库，再用框架很快搭出一个。
 5. 会评测和调试 agent，知道它会在哪里出错、要花多少钱。
 
-## 怎么设计的
+## 课程设计理念
 
-课程围绕 agent 本身展开。workflow，也就是把流程提前写死在代码里的做法，只放一课选读。
+常见的 agent 学习路线是先系统学习 Transformer、提示词工程、RAG、LangChain 等理论，最后才进入项目实战。概念缺少代码支撑，往往停留在抽象层面。本课程采用相反的路径：直接给出一个可运行的 agent，逐层拆解。
 
-第 1 部分从头到尾是同一个 agent，每课往上加一点。每课的代码单独放一个目录，两课之间 diff 一下，就能看到这一课加了什么。手写的代码是为了讲清原理，能跑通就够了，不写生产代码那样的错误检查和边界处理。
-
-从第 1 课起就接真实模型。只有 CI 和离线的时候才用 Mock，Mock 的输出会标上 `[剧本]`。
-
-每课的标题是一个问题，结尾有一道练习，写明做到什么程度算完成。正文里不穿插「这段对应真实项目的哪里」，真实项目留到第 16、17 课一起读。
-
-概念以 Anthropic 工程博客为准。workflow 和 agent 的定义来自《[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)》（2024 年 12 月）：workflow 是用写好的代码路径来编排模型和工具，agent 是由模型自己决定流程、自己决定用什么工具。上下文、工具、skills 这些话题，参考它后来的几篇文章：《[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)》《[Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents)》《[Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)》。
-
-写代码时遇到拿不准的地方，可以去看 [pi](https://github.com/badlogic/pi-mono) 的源码是怎么处理的，借个思路就行。
+1. 从代码理解原理。课程第一步即给出一个最小可运行的 agent，并从代码中拆解它的核心模块。原理就体现在这些模块中，读懂代码即理解原理。读者无需逐行手写，能看懂每一步的代码、理解它为什么这样写即可。
+2. 逐步扩展同一个 agent。在最小 agent 的基础上依次加入任务规划、sub-agent 和知识库，每一步对应一项明确的能力增量。第 1 部分每课的代码独立成目录，相邻两课可直接 diff 对照。
+3. 理论按需引入。概念只在代码需要时讲解：上下文接近上限时引入 token（第 4 课），需要检索文档时引入 embedding（第 9 课）。与编写 agent 无关的内容，如 Transformer 的内部机制，不在本课程范围内。学习中的疑问可随时借助 AI 解答，边读边补。
+4. 代码服务于原理。课程中不依赖框架的代码以讲清原理为目标，保持简洁可读、能够运行即可，不包含生产级的错误检查与边界处理。
+5. 概念以一手资料为依据。课程中的概念以 Anthropic 官方工程文章为准，不依赖二手总结。workflow 与 agent 的定义取自《[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)》：前者通过预先编写的代码路径编排模型与工具，后者由模型自主决定流程与工具使用。上下文、工具、skills 等主题依据其后续文章：《[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)》《[Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents)》《[Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)》。
 
 ## 课程安排
+
+每课的标题是一个问题。结尾有一两道选做的练习：先预测改动代码后的结果，再运行对照，答案和解释附在后面。第 0 课和第 16–17 课只留思考题。从第 1 课起就接真实模型，默认用 DeepSeek。
 
 ### 第 0 课：Chatbot 和 Agent 到底差在哪？
 
@@ -38,7 +36,7 @@
 
 演示用同一个任务：修好一个失败的测试。先用网页版 chatbot 做一遍，再让第 3 课做出来的 agent 做一遍。
 
-### 第 1 部分：手写一个 agent
+### 第 1 部分：一步步搭出一个 agent
 
 | 课 | 问题 | 这一课做什么 |
 |---|---|---|
@@ -92,14 +90,6 @@
 | 17 | 同一个内核，怎么变成你的生活助理？ | [OpenClaw](https://github.com/openclaw/openclaw) 很大，只跟着一条线读：你在聊天软件里发一条消息，它怎么变成一次 agent 运行，回复又怎么回到你手机上 |
 
 第 17 课一定要讲 OpenClaw 和 pi 的关系。OpenClaw 一开始直接用 pi 做运行时，后来把这部分代码收进了自己的仓库。产品做大以后，为什么会把框架变成自己的代码？这正好接上第 11 课的问题：框架替你做了什么，你又什么时候需要把它拿回来自己做。
-
-## 交付顺序
-
-| 批次 | 内容 | 学完能做到 |
-|---|---|---|
-| 第一批 | 0、1–4、9–12 | 理解 agent 的原理和上下文管理，能用框架搭一个带知识库的 agent |
-| 第二批 | 5–8、workflow 选读 | 补上记忆、安全和更复杂的任务 |
-| 第三批 | 13–17 | 让 agent 靠得住，读真实项目 |
 
 ## 还没定的
 

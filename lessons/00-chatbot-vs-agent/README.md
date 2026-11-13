@@ -36,7 +36,9 @@ $ npm test
 
 ### 让 agent 修
 
-> **待补**：第 3 课成品 agent 修这个 bug 的运行记录。第 3 课写完后录制。
+这里用的是 [pi](https://github.com/badlogic/pi-mono) 的编码 agent，pi-coding-agent。第 4 部分要用的框架 pi，就来自同一个仓库。
+
+> **待补**：pi-coding-agent 修这个 bug 的运行记录。录制方法：把 `demo/` 复制到临时目录，在里面运行 `pi --no-session --no-context-files`，输入「修好这个项目里失败的测试」，保留终端里每一步的工具调用。
 
 你只需要说一句：「修好这个项目里失败的测试」。接下来它自己跑测试、看到报错、打开 `cart.js`、发现调用了 `price.js` 又去打开它、改掉那一行、再跑一次测试。测试通过，它告诉你改了什么，然后停下。
 
@@ -90,7 +92,7 @@ Anthropic 在《[Building Effective Agents](https://www.anthropic.com/engineerin
 
 在这之上，第 7–8 课让它学会先列计划、把子任务交给 sub-agent，第 9–10 课给它接上知识库。
 
-第 1 到 3 课合起来大约 150 行代码，不依赖任何框架。第 3 课结束时，你会得到上面演示里的那个 agent。
+第 3 课结束时，你会有一个自己的 coding agent：大约 130 行代码，不依赖任何框架，能做到上面演示里的事，自己跑测试、读代码、改代码，直到测试通过。
 
 ## 思考题
 

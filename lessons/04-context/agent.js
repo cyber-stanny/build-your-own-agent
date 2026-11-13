@@ -9,7 +9,7 @@ import { mockChat } from './mock.js';
 const BASE_URL = process.env.LLM_BASE_URL ?? 'https://api.deepseek.com';
 const MODEL = process.env.LLM_MODEL ?? 'deepseek-flash';
 const API_KEY = process.env.LLM_API_KEY;
-const MAX_TURNS = 20; // 最多调用模型多少次，防止它停不下来
+const MAX_STEPS = 20; // 最多调用模型多少次，防止它停不下来
 const CONTEXT_BUDGET = 20000; // messages 估算超过这么多 token，就裁掉最早的对话
 const MAX_TOOL_RESULT = 4000; // 一个工具结果最多保留这么多字符
 
@@ -113,14 +113,15 @@ async function chat(messages) {
   });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   const data = await res.json();
-  console.log(`\n[上下文] 估算 ${estimateTokens(messages)} token，模型实际收到 ${data.usage.prompt_tokens} token`);
+  console.log(`[上下文] 模型实际收到 ${data.usage.prompt_tokens} token`);
   return data.choices[0].message;
 }
 
 // agent 循环：调用模型 → 执行它要的工具 → 把结果交回去 → 再调用模型。
 async function runAgent(messages) {
-  for (let turn = 1; turn <= MAX_TURNS; turn++) {
+  for (let step = 1; step <= MAX_STEPS; step++) {
     trimHistory(messages);
+    console.log(`\n[上下文] 估算 ${estimateTokens(messages)} token`);
     const reply = await chat(messages);
     messages.push(reply);
     if (reply.content) console.log(`\n模型：${reply.content}`);
@@ -134,7 +135,7 @@ async function runAgent(messages) {
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }
-  console.log(`\n[停止] 已经调用了 ${MAX_TURNS} 次模型，强制停下。`);
+  console.log(`\n[停止] 已经调用了 ${MAX_STEPS} 次模型，强制停下。`);
 }
 
 // 从终端读一行输入。输入结束（Ctrl+D）时返回 null。

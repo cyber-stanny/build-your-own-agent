@@ -8,11 +8,12 @@
 1. session：把这次对话的 `messages` 存进文件，下次启动时读回来，接着聊。
 2. memory：把以后还用得上的事记成笔记，每次启动都放进 system prompt，不管是不是同一次对话。
 
-两样都很短，难的是 memory 背后的几个选择：记什么、什么时候读、由谁决定。这一课的大部分篇幅讲这些选择。
+两样的代码都很短。要多想的是 memory：记什么、什么时候读、由谁决定。
 
 ## 跑起来
 
 ```bash
+rm -rf /tmp/cart-demo
 cp -r lessons/00-chatbot-vs-agent/demo /tmp/cart-demo
 cd /tmp/cart-demo
 node "$OLDPWD/lessons/05-memory/agent.js"

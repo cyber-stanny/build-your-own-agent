@@ -75,6 +75,8 @@ const tools = [
 body: JSON.stringify({ model: MODEL, messages, tools }),
 ```
 
+system prompt 也加了一句「需要看文件内容时，用 read_file 工具读取」，提醒模型有这个工具可用。
+
 模型对这个工具的全部了解，就是这几行说明。
 它看不到 `runTool()` 的实现，只能靠名字、`description` 和参数说明，判断什么时候该用、参数怎么填。
 所以工具说明其实也是提示词。Anthropic 在《[Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents)》里的建议是：像给刚入职的同事介绍工具那样写说明，把你心里默认的东西都写出来。
@@ -172,7 +174,12 @@ messages.push(reply);
 
 `模型：` 后面是空的。
 模型读完 `cart.js`，发现折扣是 `price.js` 里的 `applyDiscount` 算的，于是又返回了一个 `tool_calls`，想读 `price.js`。
-可是代码只执行一轮工具，第二个请求没人理，它的 `content` 是空的。
+可是代码只执行一次工具，第二个请求没人理。这条回复只有 `tool_calls`，`content` 是空的。
+有时模型会在 `content` 里先说一句「我再读一下 price.js」，你会看到这句话，但它同样读不到。
+
+这时 `messages` 的最后一条，是一个没有对应结果的 `tool_calls`。
+按 OpenAI 接口的约定，每个 `tool_calls` 后面都必须跟着对应的 `tool` 消息。OpenAI 这类严格检查的服务，下一次请求会直接返回 400 错误，程序崩溃退出；也有服务不检查，模型会发现工具没返回结果。
+遇到这种情况，重新启动程序就好。
 
 要让它想读几个就读几个，`if` 得换成循环。这就是下一课。
 

@@ -1,6 +1,6 @@
 # 第 3 课：怎么让它一直干到做完？
 
-第 2 课最后，模型读完 `cart.js` 还想读 `price.js`，可代码只执行一轮工具，回答是空的。
+第 2 课最后，模型读完 `cart.js` 还想读 `price.js`，可代码只执行一次工具，回答是空的。
 
 这一课把那个 `if` 换成循环：模型要工具就给它，直到它不再要为止。
 再给它写文件和跑测试的工具，它就能自己修好第 0 课 demo 里那个失败的测试。
@@ -13,6 +13,7 @@
 
 ```bash
 # 在仓库根目录
+rm -rf /tmp/cart-demo
 cp -r lessons/00-chatbot-vs-agent/demo /tmp/cart-demo
 cd /tmp/cart-demo
 node "$OLDPWD/lessons/03-loop/agent.js"
@@ -42,8 +43,8 @@ node "$OLDPWD/lessons/03-loop/agent.js"
 跑测试、顺着报错找到 `price.js`、改代码、再跑一次确认，都是它自己做的。
 这就是第 0 课演示的那个过程。
 
-每次运行的步骤不一定一样，有时它会跳过读测试文件，有时一次请求读好几个文件，但最后都会跑一遍测试确认。
-想重来一次，删掉 `/tmp/cart-demo` 再复制一份。
+每次运行的步骤不一定一样，有时它会跳过读测试文件，有时一次请求读好几个文件，但通常最后都会再跑一遍测试确认。
+想重来一次，重新执行上面三行命令。后面几课也都这样开始，每次从一份没修过的 demo 起步。
 
 和第 2 课的完整差异：
 
@@ -53,12 +54,12 @@ diff lessons/02-tools/agent.js lessons/03-loop/agent.js
 
 ## 把 if 换成循环
 
-第 2 课的写法是：调用模型，如果它要工具，执行一轮，再调用一次。
+第 2 课的写法是：调用模型，如果它要工具，执行一次，再调用一次模型。
 这一课把这段逻辑抽成 `runAgent()`，改成循环：
 
 ```js
 async function runAgent(messages) {
-  for (let turn = 1; turn <= MAX_TURNS; turn++) {
+  for (let step = 1; step <= MAX_STEPS; step++) {
     const reply = await chat(messages);
     messages.push(reply);
     if (reply.content) console.log(`\n模型：${reply.content}`);
@@ -71,14 +72,16 @@ async function runAgent(messages) {
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }
-  console.log(`\n[停止] 已经调用了 ${MAX_TURNS} 次模型，强制停下。`);
+  console.log(`\n[停止] 已经调用了 ${MAX_STEPS} 次模型，强制停下。`);
 }
 ```
 
 每一圈做三件事：调用模型，执行它要的工具，把结果放回 `messages`。
 下一圈调用模型时，它就能看到上一步的结果，再决定下一步。
 
-Anthropic 在《[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)》里说，agent 的实现通常很直接，就是模型在一个循环里，根据环境的反馈使用工具。上面这十几行就是这个循环。
+第 0 课引用过《[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)》的说法：agent 通常就是模型在一个循环里，根据环境的反馈使用工具。上面这十几行就是这个循环。
+
+`[工具]` 那一行只打印参数的前 80 个字符，所以 `write_file` 的内容看起来被切断了，实际写进文件的是完整内容。
 
 现在程序里有两层循环：
 
@@ -97,10 +100,10 @@ Anthropic 在《[Building Effective Agents](https://www.anthropic.com/engineerin
 它返回一条没有 `tool_calls` 的消息，就是在说「做完了」，这条消息通常是给你的总结。
 什么时候算做完，是模型判断的。
 
-第二个是 `MAX_TURNS`，最多调用 20 次模型。
+第二个是 `MAX_STEPS`，最多调用 20 次模型。每调用一次模型、执行它要的工具，算一步。
 模型可能一直觉得没做完：测试怎么改都不过，或者反复读同一个文件。
 没有这道兜底，它会一直跑下去，每一圈都在花钱。
-《Building Effective Agents》里也提到，任务通常在完成时结束，但加上停止条件（比如最大迭代次数）来保持控制也很常见。
+同一篇文章里也说，任务通常在完成时结束，但加上停止条件（比如最大迭代次数）来保持控制也很常见。
 
 20 是个随手定的数字，修 demo 这种小任务用不了一半。
 第 14 课会讲更细的办法，比如发现它在用同样的参数反复调同一个工具时提前停下。
@@ -123,7 +126,7 @@ run_tests    在当前目录跑 npm test，返回退出码和输出
 
 `run_tests` 返回的退出码很重要。
 `退出码 0` 就是测试通过，模型不用猜。
-《Building Effective Agents》强调，agent 每一步都要从环境里拿到「真实情况」，比如工具结果或代码运行的结果，用来判断进展。测试结果就是这样的真实情况。
+这篇文章还强调，agent 每一步都要从环境里拿到「真实情况」（ground truth），比如工具结果或代码运行的结果，用来判断进展。测试结果就是这样的真实情况。
 
 ## 出错了就告诉它
 
@@ -150,8 +153,7 @@ function runTool(name, argsJson) {
 它看到以后，可以换一个路径，或者告诉你文件不存在。
 参数的 JSON 格式不对、调用了不存在的工具，也是同样处理。
 
-人写代码也是这样：看报错，改，再试。
-把错误原样交回去，模型就能用同样的方式自己纠正。
+人写代码也是看报错、改、再试。把错误原样交回去，模型也能这样自己纠正。
 
 ## system prompt 也变了
 
@@ -168,7 +170,7 @@ function runTool(name, argsJson) {
 
 ### 练习 1：只给它 3 次机会
 
-把 `MAX_TURNS` 改成 `3`，在一份新的 demo 副本里说「修好这个项目里失败的测试」。
+把 `MAX_STEPS` 改成 `3`，在一份新的 demo 副本里说「修好这个项目里失败的测试」。
 
 先预测：它停在哪里？`messages` 的最后一条是什么角色？测试修好了吗？
 
@@ -184,7 +186,7 @@ function runTool(name, argsJson) {
 用真实模型跑，前 3 步做什么不一定，但 3 次调用不够它走完「找到问题、改、再跑测试确认」。
 
 用真实模型时，这时输入「继续」，它会接着做（剧本模式不会，剧本只认得「测试」）。
-`messages` 里完整保留着前面的过程，新的 `user` 消息排在 `tool` 消息后面，模型看到以后接着往下走，`MAX_TURNS` 也重新计数。
+`messages` 里完整保留着前面的过程，新的 `user` 消息排在 `tool` 消息后面，模型看到以后接着往下走，`MAX_STEPS` 也重新计数。
 
 </details>
 
@@ -202,7 +204,6 @@ function runTool(name, argsJson) {
 
 有 `try/catch` 时，这个错误只是一条普通的工具结果。模型看到以后会告诉你文件不存在，或者去找别的文件。
 
-对 agent 来说，工具出错是常态：路径猜错、命令写错、测试不过。
-这些都应该交给模型处理，而不是让程序停下来。
+对 agent 来说，路径猜错、命令写错、测试不过都是常事，这些错误应该交给模型处理。
 
 </details>

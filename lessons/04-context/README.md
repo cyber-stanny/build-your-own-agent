@@ -5,7 +5,7 @@
 
 这样下去有两个问题：
 
-1. 撑爆：`messages` 超过模型一次能接收的上限，请求直接报错。还没到上限之前，每次调用也越来越贵，模型也越来越抓不住重点。
+1. 撑爆：`messages` 超过模型一次能接收的上限，请求直接报错。没到上限之前，也已经在多花钱、干扰模型了。
 2. 忘事：为了不撑爆，你得删掉一部分历史。删掉的东西，模型就不知道了。
 
 这一课给 agent 加上下文管理：估算 token，截断太长的工具结果，按完整的轮次裁掉旧对话。
@@ -15,16 +15,20 @@
 和第 3 课一样，在 demo 的副本里运行：
 
 ```bash
+rm -rf /tmp/cart-demo
 cp -r lessons/00-chatbot-vs-agent/demo /tmp/cart-demo
 cd /tmp/cart-demo
 node "$OLDPWD/lessons/04-context/agent.js"
 ```
 
-现在每次调用模型后，会多打印一行：
+现在每次调用模型前后，各多打印一行：
 
 ```
-[上下文] 估算 75 token，模型实际收到 523 token
+[上下文] 估算 75 token
+[上下文] 模型实际收到 523 token
 ```
+
+第一行是发请求前代码自己估算的，第二行是模型返回的真实数字。剧本模式不调用模型，只有第一行。
 
 和第 3 课的完整差异：
 
@@ -45,7 +49,8 @@ DeepSeek 的[文档](https://api-docs.deepseek.com/zh-cn/quick_start/token_usage
 1M 听起来很大，但没到上限之前就有两个代价：
 
 1. 钱。按 token 计费，agent 循环里每调用一次模型，都要为整段历史付一次钱。第 3 课修一个 bug 要调用好几次模型，前面读过的文件每一次都要重新计费。
-2. 注意力。Anthropic 在《[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)》里提到 context rot：上下文里的 token 越多，模型准确回忆其中信息的能力越差，所有模型都有这个现象。所以上下文要当成有限的资源，放进去的东西越多，每多一点带来的好处越少。
+2. 注意力。Anthropic 在《[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)》里提到 context rot：上下文里的 token 越多，模型准确回忆其中信息的能力越差，所有模型都有这个现象。
+   所以文章说，上下文要当成有限的资源：放进去的东西越多，每多一点带来的好处越少。
 
 所以就算窗口很大，也值得只放有用的东西进去。
 
@@ -63,11 +68,13 @@ function estimateTokens(messages) {
 准确的数字只有模型那边知道，它会在返回结果的 `usage.prompt_tokens` 里告诉你。代码把两个数字都打印出来：
 
 ```
-[上下文] 估算 75 token，模型实际收到 523 token
+[上下文] 估算 75 token
+[上下文] 模型实际收到 523 token
 
 [工具] read_file {"path": "server.log"}
 
-[上下文] 估算 1891 token，模型实际收到 2451 token
+[上下文] 估算 1891 token
+[上下文] 模型实际收到 2451 token
 ```
 
 第一次差得很多：估算 75，实际 523。
@@ -168,6 +175,8 @@ system prompt 在 `messages[0]`，不是 `user`，永远不会被删。
 ```
 你：我叫小王
 
+[工具] read_file {"path": "package.json"}
+
 模型：你好，小王！……
 
 你：今天天气不错
@@ -182,9 +191,10 @@ system prompt 在 `messages[0]`，不是 `user`，永远不会被删。
 ```
 
 「我叫小王」那一轮被裁掉了。
-对模型来说，被裁掉的内容从来没有发生过，它甚至会说「你也没提到过」。
+这一轮里模型还顺手读了 `package.json`，所以一共是 4 条消息：你的话、带 `tool_calls` 的回复、工具结果、最后的回答。
 
-agent 忘事，就是这么来的：不是模型记性差，而是那段历史已经不在 `messages` 里了。
+对模型来说，被裁掉的内容从来没有发生过，它甚至会说「你也没提到过」。
+agent 忘事，不是模型记性差，而是那段历史已经不在 `messages` 里了。
 
 从最早的开始删，默认了越早的越不重要。可「我叫小王」偏偏是最早说的，又一直有用。
 要记住这种跨越很多轮、甚至跨越多次对话的事，得把它存到 `messages` 之外。这是下一课的 memory。
@@ -224,5 +234,7 @@ agent 忘事，就是这么来的：不是模型记性差，而是那段历史�
 
 如果某一轮里模型读了文件，你可能会在同一轮里看到两次裁剪：工具结果让估算再次超出预算，又裁掉了一轮。
 你也会看到，估算一直比实际少几百，因为 `tools` 的说明没算进去。所以预算定得太紧时，实际发出去的 token 会比预算多。
+
+剧本模式的回复很短，预算 300 裁不到第一轮。把预算改成 `150`，就能看到同样的效果。
 
 </details>

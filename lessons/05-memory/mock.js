@@ -59,5 +59,5 @@ export function mockChat(messages) {
     return reply(`工具返回了 ${result.length} 个字符${note}。第一行是：${result.split('\n')[0]}`);
   }
 
-  return reply('剧本只演示两件事：让我记住一件事、问我记得什么、让我修测试，或者让我读某个文件（在话里写上文件路径）。');
+  return reply('剧本只演示这几件事：让我记住一件事、问我记得什么、让我修测试，或者让我读某个文件（在话里写上文件路径）。');
 }

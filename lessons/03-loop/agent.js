@@ -1,0 +1,131 @@
+// 第 3 课：怎么让它一直干到做完？
+// 把第 2 课的「调用一次工具」换成循环：模型要工具就给它，直到它不再要工具为止。
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { spawnSync } from 'node:child_process';
+import { mockChat } from './mock.js';
+
+const BASE_URL = process.env.LLM_BASE_URL ?? 'https://api.deepseek.com';
+const MODEL = process.env.LLM_MODEL ?? 'deepseek-flash';
+const API_KEY = process.env.LLM_API_KEY;
+const MAX_TURNS = 20; // 最多调用模型多少次，防止它停不下来
+
+const SYSTEM_PROMPT = `你是一个编码 agent，工作在用户的项目目录里。
+用工具自己读代码、改代码、跑测试，不要让用户替你操作。
+改完代码一定要跑测试确认。做完以后，用一两句话说明你改了什么。`;
+
+// 告诉模型有哪些工具可用。模型只能看到这份说明，看不到下面的实现。
+const tools = [
+  {
+    type: 'function',
+    function: {
+      name: 'read_file',
+      description: '读取一个文本文件的全部内容。',
+      parameters: {
+        type: 'object',
+        properties: { path: { type: 'string', description: '相对于项目目录的文件路径，例如 src/cart.js' } },
+        required: ['path'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'write_file',
+      description: '把内容写入文件，覆盖原有内容。要改文件时，先读出来，再写入修改后的完整内容。',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: '相对于项目目录的文件路径' },
+          content: { type: 'string', description: '文件的完整新内容' },
+        },
+        required: ['path', 'content'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'run_tests',
+      description: '在项目目录里运行 npm test，返回退出码和输出。退出码 0 表示测试全部通过。',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+];
+
+// 工具的实现。出错时不抛出，而是把错误信息当成结果交回给模型，让它自己想办法。
+function runTool(name, argsJson) {
+  try {
+    const args = JSON.parse(argsJson);
+    if (name === 'read_file') return fs.readFileSync(args.path, 'utf8');
+    if (name === 'write_file') {
+      fs.mkdirSync(path.dirname(args.path), { recursive: true });
+      fs.writeFileSync(args.path, args.content);
+      return `已写入 ${args.path}`;
+    }
+    if (name === 'run_tests') {
+      const r = spawnSync('npm', ['test'], { encoding: 'utf8' });
+      return `退出码 ${r.status}\n${r.stdout}${r.stderr}`;
+    }
+    return `错误：没有叫 ${name} 的工具`;
+  } catch (err) {
+    return `错误：${err.message}`;
+  }
+}
+
+// 把整段对话和工具说明发给模型，拿回它的下一条消息。
+async function chat(messages) {
+  if (!API_KEY) return mockChat(messages);
+  const res = await fetch(`${BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${API_KEY}` },
+    body: JSON.stringify({ model: MODEL, messages, tools }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const data = await res.json();
+  return data.choices[0].message;
+}
+
+// agent 循环：调用模型 → 执行它要的工具 → 把结果交回去 → 再调用模型。
+async function runAgent(messages) {
+  for (let turn = 1; turn <= MAX_TURNS; turn++) {
+    const reply = await chat(messages);
+    messages.push(reply);
+    if (reply.content) console.log(`\n模型：${reply.content}`);
+
+    // 模型不再要工具，说明它认为做完了。
+    if (!reply.tool_calls) return;
+
+    for (const call of reply.tool_calls) {
+      console.log(`\n[工具] ${call.function.name} ${call.function.arguments.slice(0, 80)}`);
+      const result = runTool(call.function.name, call.function.arguments);
+      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+    }
+  }
+  console.log(`\n[停止] 已经调用了 ${MAX_TURNS} 次模型，强制停下。`);
+}
+
+// 从终端读一行输入。输入结束（Ctrl+D）时返回 null。
+const rl = readline.createInterface({ input: process.stdin });
+const lines = rl[Symbol.asyncIterator]();
+async function ask(prompt) {
+  process.stdout.write(prompt);
+  const { value, done } = await lines.next();
+  return done ? null : value;
+}
+
+const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+
+while (true) {
+  const input = await ask('\n你：');
+  if (input === null) break;
+  if (input === '/messages') {
+    console.log(JSON.stringify(messages, null, 2));
+    continue;
+  }
+
+  messages.push({ role: 'user', content: input });
+  await runAgent(messages);
+}
+rl.close();

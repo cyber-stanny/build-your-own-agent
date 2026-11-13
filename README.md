@@ -8,6 +8,17 @@
 
 - 课程大纲：[docs/outline.md](docs/outline.md)
 
+已写好的课（初稿）：
+
+- [第 0 课：Chatbot 和 Agent 到底差在哪？](lessons/00-chatbot-vs-agent/)
+- 第 1 部分：一步步搭出一个 agent
+  - [第 1 课：怎么和模型说话？](lessons/01-chat/)
+  - [第 2 课：模型怎么用工具？](lessons/02-tools/)
+  - [第 3 课：怎么让它一直干到做完？](lessons/03-loop/)
+  - [第 4 课：它为什么会忘事，又为什么会撑爆？](lessons/04-context/)
+  - [第 5 课：怎么让它记住你？](lessons/05-memory/)
+  - [第 6 课：怎么防止它闯祸？](lessons/06-safety/)
+
 ## License
 
 [MIT](LICENSE)

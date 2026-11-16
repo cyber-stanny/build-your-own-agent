@@ -16,12 +16,12 @@
 - 学习页用 VitePress（配置在 `.vitepress/`，依赖锁定在根目录 `package.json`），直接读各课 README，不复制内容。侧边栏按 `lessons/` 下已有的目录自动生成；有 `agent.js` 的课，页尾自动加「本课代码」（全文 + 与上一课的 diff），课文里不要再手写这一节。本地 `npm run docs:dev` 预览；部署到 GitHub Pages 等作者审完课程再加。
 - 真实模型优先：默认 DeepSeek，代码只依赖 OpenAI 兼容接口，用环境变量切换 base URL / model。Mock 只做兜底，输出显式标 `[剧本]`。
 - 第 1 部分的代码约定：每课目录里是 `agent.js`（文件名不变，方便 diff）和 `mock.js`（剧本模式）。环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，默认 `https://api.deepseek.com` + `deepseek-flash`。各课 `agent.js`（和 `workflows/llm.js`）第一行 `import '../env.js'`，用 `process.loadEnvFile()` 读仓库根目录的 `.env`（已 gitignore，模板是 `.env.example`），已 export 的变量优先。作者的 `.env` 配的是硅基流动上的 DeepSeek，验证课程时直接跑即可；要剧本模式就在命令前加 `LLM_API_KEY=`。第 3 课起 agent 会改文件，课文让读者在 `/tmp/cart-demo`（第 0 课 demo 的副本）里运行；第 7–8 课换成 `lessons/07-plan/demo`（结算功能，SPEC.md + 测试），副本放 `/tmp/shop`。选读课放在不编号的 `lessons/workflows/`，三个例子共用 `llm.js`。
+- 第 3 部分：第 9 课只写检索（`lessons/09-retrieval/retrieval.js` 是库，`search.js` 是命令行），第 10 课从第 4 课的 agent 改，`import` 第 9 课的 `retrieval.js`。embedding 用硅基流动的 `BAAI/bge-m3`（2026-11 核实免费），环境变量 `EMBED_API_KEY`（不填就用 `LLM_API_KEY`）/ `EMBED_BASE_URL` / `EMBED_MODEL`。知识库是第 0–8 课和选读课的 README，不含第 9–10 课自己，免得例子里的问题搜到课文里的原句。
 - 每课：标题是一个问题；结尾一两道选做练习，形式是「预测改动后的结果 → 运行对照 → 附答案和解释」，预测对象是机制（messages 内容、停在哪一轮等），不是模型的具体回答。正文不穿插「对应源码」表，真实实现集中在第 16–17 课（pi-coding-agent、OpenClaw）。
 - 概念以 Anthropic 工程博客为一手来源（workflow / agent 定义取自《Building Effective Agents》，上下文、工具、skills 以其后续文章为准），解释概念时优先官方文档和原始论文，别只靠模型记忆。
 
 ## 待定
 
-- 第 9 课的 embedding 服务（DeepSeek 没有 embedding 接口），写第 9 课时再定。候选：硅基流动（bge-m3 等）、阿里云百炼、本地 Ollama，价格和接口届时核实。
 - 第 16–17 课锁定的版本，写第三批时再定。OpenClaw 早期直接依赖 pi 的 agent 包，较新的 main 已把运行时收进自己仓库：选仍依赖 pi 的旧版，还是讲当前版本并交代这段演变。
 
 ## 参考

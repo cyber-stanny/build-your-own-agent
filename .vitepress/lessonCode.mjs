@@ -1,11 +1,13 @@
 // 给每课页尾加「本课代码」：agent.js 全文，以及它和上一课 agent.js 的 diff。
 // 只在生成页面时追加，README.md 本身不变。
+// 默认和前面最近一个有 agent.js 的课比；不是接着上一课往下写的，在 DIFF_BASE 里指定从哪一课改来。
 import fs from 'node:fs';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
 
 const LESSONS_DIR = path.resolve(import.meta.dirname, '../lessons');
 const REPO = 'https://github.com/cyber-stanny/build-your-own-agent';
+const DIFF_BASE = { '10-rag-agent': '04-context' }; // 第 10 课从第 4 课的 agent 改来，不接第 8 课
 
 // 课文的标题：README 的第一行 # 标题。
 export function pageTitle(dir) {
@@ -36,7 +38,9 @@ function lessonCode(dir) {
   const lines = code.trimEnd().split('\n').length;
   const all = lessons();
   const index = all.findIndex((l) => l.dir === dir);
-  const prev = all.slice(0, index).reverse().find((l) => fs.existsSync(path.join(LESSONS_DIR, l.dir, 'agent.js')));
+  const prev = DIFF_BASE[dir]
+    ? all.find((l) => l.dir === DIFF_BASE[dir])
+    : all.slice(0, index).reverse().find((l) => fs.existsSync(path.join(LESSONS_DIR, l.dir, 'agent.js')));
 
   const parts = [
     '## 本课代码',

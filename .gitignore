@@ -32,3 +32,6 @@ CLAUDE.local.md
 
 # agent 运行时在当前目录留下的 session 和 memory
 .agent/
+
+# 第 9 课的检索索引（切块和 embedding），运行时生成
+lessons/09-retrieval/index.json

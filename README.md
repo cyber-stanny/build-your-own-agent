@@ -23,6 +23,9 @@
   - [第 7 课：怎么让它想清楚再动手？](lessons/07-plan/)
   - [第 8 课：一个 agent 不够用怎么办？](lessons/08-subagent/)
   - [选读：流程固定的时候，为什么不用 agent？](lessons/workflows/)
+- 第 3 部分：给 agent 接上知识
+  - [第 9 课：怎么从一堆文档里找到相关的那一段？](lessons/09-retrieval/)
+  - [第 10 课：什么时候检索，该由谁决定？](lessons/10-rag-agent/)
 
 ## License
 

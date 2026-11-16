@@ -7,16 +7,19 @@ import { createTwoFilesPatch } from 'diff';
 const LESSONS_DIR = path.resolve(import.meta.dirname, '../lessons');
 const REPO = 'https://github.com/cyber-stanny/build-your-own-agent';
 
-// lessons/ 下的每个课程目录：编号、目录名、标题（README 的第一行 # 标题）。
+// 课文的标题：README 的第一行 # 标题。
+export function pageTitle(dir) {
+  const readme = fs.readFileSync(path.join(LESSONS_DIR, dir, 'README.md'), 'utf8');
+  return readme.match(/^# (.+)$/m)[1];
+}
+
+// lessons/ 下编了号的课程目录：编号、目录名、标题。选读课（比如 workflows/）不编号，不在这里。
 export function lessons() {
   return fs
     .readdirSync(LESSONS_DIR)
     .filter((dir) => /^\d\d-/.test(dir) && fs.existsSync(path.join(LESSONS_DIR, dir, 'README.md')))
     .sort()
-    .map((dir) => {
-      const readme = fs.readFileSync(path.join(LESSONS_DIR, dir, 'README.md'), 'utf8');
-      return { dir, number: Number(dir.slice(0, 2)), title: readme.match(/^# (.+)$/m)[1] };
-    });
+    .map((dir) => ({ dir, number: Number(dir.slice(0, 2)), title: pageTitle(dir) }));
 }
 
 // 代码块的围栏要比代码里出现过的反引号更长，否则代码里的 ``` 会提前结束代码块。

@@ -5,16 +5,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vitepress';
-import { lessonCodePlugin, lessons } from './lessonCode.mjs';
+import { lessonCodePlugin, lessons, pageTitle } from './lessonCode.mjs';
 
 const REPO = 'https://github.com/cyber-stanny/build-your-own-agent';
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// 课程分组，和 docs/outline.md 的各部分对应。
+// 课程分组，和 docs/outline.md 的各部分对应。extra 是不编号的选读课，排在这一部分的最后。
 const PARTS = [
   { text: '开始之前', from: 0, to: 0 },
   { text: '第 1 部分：一步步搭出一个 agent', from: 1, to: 6 },
-  { text: '第 2 部分：让 agent 做更复杂的事', from: 7, to: 8 },
+  { text: '第 2 部分：让 agent 做更复杂的事', from: 7, to: 8, extra: ['workflows'] },
   { text: '第 3 部分：给 agent 接上知识', from: 9, to: 10 },
   { text: '第 4 部分：用框架快速搭建', from: 11, to: 12 },
   { text: '第 5 部分：让它靠得住', from: 13, to: 15 },
@@ -22,25 +22,31 @@ const PARTS = [
 ];
 
 function sidebar() {
-  const groups = PARTS.map(({ text, from, to }) => ({
+  const groups = PARTS.map(({ text, from, to, extra = [] }) => ({
     text,
-    items: lessons()
-      .filter((l) => l.number >= from && l.number <= to)
-      .map((l) => ({ text: l.title, link: `/lessons/${l.dir}/` })),
+    items: [
+      ...lessons()
+        .filter((l) => l.number >= from && l.number <= to)
+        .map((l) => ({ text: l.title, link: `/lessons/${l.dir}/` })),
+      ...extra
+        .filter((dir) => fs.existsSync(path.join(ROOT, 'lessons', dir, 'README.md')))
+        .map((dir) => ({ text: pageTitle(dir), link: `/lessons/${dir}/` })),
+    ],
   })).filter((g) => g.items.length > 0);
   return [{ text: '课程', items: [{ text: '课程大纲', link: '/docs/outline' }] }, ...groups];
 }
 
-// 课文里指向代码和目录的相对链接（agent.js、demo/），在站点上改成 GitHub 的源码链接。
-// 指向 .md 或另一课目录的链接不动，交给 VitePress 处理。
+// 课文里指向代码和目录的相对链接（agent.js、demo/、demo/SPEC.md），在站点上改成 GitHub 的源码链接。
+// 指向站点页面的链接（另一课的目录、docs/outline.md）不动，交给 VitePress 处理。
 function sourceLinks(md) {
   const render = md.renderer.rules.link_open ?? ((tokens, i, options, env, self) => self.renderToken(tokens, i, options));
   md.renderer.rules.link_open = (tokens, i, options, env, self) => {
     const href = tokens[i].attrGet('href');
-    if (href && !/^[a-z]+:|^#|^\//i.test(href) && !href.endsWith('.md')) {
+    if (href && !/^[a-z]+:|^#|^\//i.test(href)) {
       const target = path.join(path.dirname(env.relativePath), href.split('#')[0]);
       const abs = path.join(ROOT, target);
-      const isPage = fs.existsSync(path.join(abs, 'README.md'));
+      const isPage =
+        fs.existsSync(path.join(abs, 'README.md')) || (target.endsWith('.md') && !target.split(path.sep).includes('demo'));
       if (!isPage && fs.existsSync(abs)) {
         const kind = fs.statSync(abs).isDirectory() ? 'tree' : 'blob';
         tokens[i].attrSet('href', `${REPO}/${kind}/main/${target.split(path.sep).join('/')}`);

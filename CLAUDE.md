@@ -6,7 +6,7 @@
 
 - 读者：会 JS/TS 的开发者，自学，按线性路线走。
 - 以 agent 为核心：主线讲 agent 本身；workflow（链式 / 路由 / 并行）只做一课选读。
-- 第 1 部分（第 1–6 课）是**同一个 agent 逐步长大**：每课一个快照目录，学员能 diff 看增量。
+- 第 1 部分（第 1–6 课）是**同一个 agent 逐步长大**：每课一个快照目录，学员能 diff 看增量。第 7–8 课接着第 6 课的 agent 往下长。
 - 第 1–2 部分的代码由课程给出，读者读懂原理即可，不要求跟着手写。
 - 17 课 + workflow 选读，分三批交付：第一批是最短路径 0 → 1–4 → 9–12；第二批 5–8 与 workflow 选读；第三批 13–17。第 11 课对照的是第 4 课的快照，所以第一批不依赖第 5–6 课。第 0 课的 agent 演示用 pi-coding-agent，不依赖后面课程的代码。
 - 第 0 课只讲 Chatbot 与 Agent 的本质区别（谁推动循环）+ 对照演示。
@@ -15,7 +15,7 @@
 - 课文放在仓库里：每课一个目录，课文是 `README.md`，代码快照放在同一目录。
 - 学习页用 VitePress（配置在 `.vitepress/`，依赖锁定在根目录 `package.json`），直接读各课 README，不复制内容。侧边栏按 `lessons/` 下已有的目录自动生成；有 `agent.js` 的课，页尾自动加「本课代码」（全文 + 与上一课的 diff），课文里不要再手写这一节。本地 `npm run docs:dev` 预览；部署到 GitHub Pages 等作者审完课程再加。
 - 真实模型优先：默认 DeepSeek，代码只依赖 OpenAI 兼容接口，用环境变量切换 base URL / model。Mock 只做兜底，输出显式标 `[剧本]`。
-- 第 1 部分的代码约定：每课目录里是 `agent.js`（文件名不变，方便 diff）和 `mock.js`（剧本模式）。环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，默认 `https://api.deepseek.com` + `deepseek-flash`。第 3 课起 agent 会改文件，课文让读者在 `/tmp/cart-demo`（第 0 课 demo 的副本）里运行。
+- 第 1 部分的代码约定：每课目录里是 `agent.js`（文件名不变，方便 diff）和 `mock.js`（剧本模式）。环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，默认 `https://api.deepseek.com` + `deepseek-flash`。第 3 课起 agent 会改文件，课文让读者在 `/tmp/cart-demo`（第 0 课 demo 的副本）里运行；第 7–8 课换成 `lessons/07-plan/demo`（结算功能，SPEC.md + 测试），副本放 `/tmp/shop`。选读课放在不编号的 `lessons/workflows/`，三个例子共用 `llm.js`。
 - 每课：标题是一个问题；结尾一两道选做练习，形式是「预测改动后的结果 → 运行对照 → 附答案和解释」，预测对象是机制（messages 内容、停在哪一轮等），不是模型的具体回答。正文不穿插「对应源码」表，真实实现集中在第 16–17 课（pi-coding-agent、OpenClaw）。
 - 概念以 Anthropic 工程博客为一手来源（workflow / agent 定义取自《Building Effective Agents》，上下文、工具、skills 以其后续文章为准），解释概念时优先官方文档和原始论文，别只靠模型记忆。
 

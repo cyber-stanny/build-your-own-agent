@@ -19,6 +19,10 @@
   - [第 4 课：它为什么会忘事，又为什么会撑爆？](lessons/04-context/)
   - [第 5 课：怎么让它记住你？](lessons/05-memory/)
   - [第 6 课：怎么防止它闯祸？](lessons/06-safety/)
+- 第 2 部分：让 agent 做更复杂的事
+  - [第 7 课：怎么让它想清楚再动手？](lessons/07-plan/)
+  - [第 8 课：一个 agent 不够用怎么办？](lessons/08-subagent/)
+  - [选读：流程固定的时候，为什么不用 agent？](lessons/workflows/)
 
 ## License
 

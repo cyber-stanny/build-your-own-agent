@@ -59,7 +59,7 @@ DeepSeek 的[文档](https://api-docs.deepseek.com/zh-cn/quick_start/token_usage
 ```js
 function estimateTokens(messages) {
   const text = JSON.stringify(messages);
-  const cjk = text.match(/[一-鿿]/g)?.length ?? 0;
+  const cjk = text.match(/[\u4e00-\u9fff]/g)?.length ?? 0;
   return Math.round(cjk * 0.6 + (text.length - cjk) * 0.3);
 }
 ```

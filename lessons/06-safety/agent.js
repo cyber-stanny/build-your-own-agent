@@ -140,7 +140,7 @@ async function runTool(name, argsJson) {
 // 粗略估算 token 数。按 DeepSeek 文档的经验值：1 个中文字符约 0.6 token，1 个英文字符约 0.3 token。
 function estimateTokens(messages) {
   const text = JSON.stringify(messages);
-  const cjk = text.match(/[一-鿿]/g)?.length ?? 0;
+  const cjk = text.match(/[\u4e00-\u9fff]/g)?.length ?? 0;
   return Math.round(cjk * 0.6 + (text.length - cjk) * 0.3);
 }
 

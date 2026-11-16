@@ -152,7 +152,7 @@ const SUB_TOOLS = tools.filter((t) => ['read_file', 'run_command'].includes(t.fu
 // 这次任务用了多少 token，主 agent 和 sub-agent 分开记。
 const spent = { main: 0, sub: 0 };
 
-// 当前的计划。存在 messages 之外，第 4 课裁剪对话时不会丢。
+// 这次任务的计划。存在 messages 之外，第 4 课裁剪对话时不会丢。你每说一句话，就清空一次。
 let todos = [];
 
 function formatTodos() {
@@ -176,7 +176,7 @@ function isSafe(command) {
 }
 
 // 工具的实现。出错时不抛出，而是把错误信息当成结果交回给模型，让它自己想办法。
-async function runTool(name, argsJson) {
+async function runTool(name, argsJson, who = 'main') {
   try {
     const args = JSON.parse(argsJson);
     if (name === 'read_file') {
@@ -192,7 +192,7 @@ async function runTool(name, argsJson) {
     if (name === 'run_command') {
       // 边界三：不在白名单里的命令，先问你。你不同意，就把你的话当成结果交回给模型。
       if (!isSafe(args.command)) {
-        const answer = await ask(`\n[确认] 要执行 ${args.command} 吗？输入 y 同意，或者直接说为什么不行：`);
+        const answer = await ask(`\n${tag(who)}[确认] 要执行 ${args.command} 吗？输入 y 同意，或者直接说为什么不行：`);
         if (answer?.trim().toLowerCase() !== 'y') return `用户没有同意执行这条命令。用户说：${answer || '（没说原因）'}`;
       }
       const r = spawnSync(args.command, { shell: true, encoding: 'utf8' });
@@ -315,7 +315,8 @@ async function runAgent(messages, { tools: toolset = MAIN_TOOLS, who = 'main' } 
         console.log(`\n[检查] 已经打回了 ${MAX_CHECKS} 次，还是没通过，停下来交给你。\n${problem}`);
         return reply.content;
       }
-      console.log(`\n[检查] 还没做完，打回去：\n${problem.split('\n').slice(0, 6).join('\n')}\n……`);
+      const preview = problem.split('\n');
+      console.log(`\n[检查] 还没做完，打回去：\n${preview.slice(0, 6).join('\n')}${preview.length > 6 ? '\n……' : ''}`);
       messages.push({ role: 'user', content: `${CHECK_PREFIX} 你说做完了，但检查没通过：\n\n${problem}\n\n请继续，直到检查通过。如果做不到，说明原因。` });
       continue;
     }
@@ -326,7 +327,7 @@ async function runAgent(messages, { tools: toolset = MAIN_TOOLS, who = 'main' } 
       console.log(`\n${tag(who)}[工具] ${name} ${call.function.arguments.slice(0, 80)}`);
       // 模型只能用这次给它的工具。sub-agent 就算请求 write_file，这里也会拦下。
       const allowed = toolset.some((t) => t.function.name === name);
-      const result = allowed ? truncate(await runTool(name, call.function.arguments)) : `错误：你没有 ${name} 这个工具`;
+      const result = allowed ? truncate(await runTool(name, call.function.arguments, who)) : `错误：你没有 ${name} 这个工具`;
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }
@@ -364,6 +365,7 @@ while (true) {
   }
 
   messages.push({ role: 'user', content: input });
+  todos = []; // 计划只管这一次任务。不清空的话，上次没做完的计划会让下一个问题也被检查打回
   spent.main = spent.sub = 0;
   await runAgent(messages);
   saveSession();

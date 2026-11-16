@@ -60,7 +60,7 @@ node "$OLDPWD/lessons/08-subagent/agent.js"
 [用量] 这次任务一共用了 30694 token，其中 sub-agent 用了 16740
 ```
 
-带 `[sub-agent]` 前缀的行，是 sub-agent 打印的。
+带 `[sub-agent]` 前缀的行，是 sub-agent 打印的。sub-agent 要执行白名单以外的命令时，问你的那一行也带这个前缀，你能看出是谁在问。
 
 主 agent 先看了一眼目录和 `SPEC.md`，然后写了一份 761 个字符的任务说明，交给 sub-agent。
 sub-agent 读了 8 个文件、跑了 3 条命令，对话长到 18 条消息、估算 8130 token，最后交回一份 3430 个字符的结论。
@@ -128,6 +128,9 @@ const result = allowed ? truncate(await runTool(name, call.function.arguments)) 
 第一处决定模型看得到哪些工具，第二处保证它请求了别的工具也不会被执行。
 这和第 6 课是同一个道理：要靠得住，边界就写在代码里。
 
+不过「只能读」并不绝对。`run_command` 也能写文件，比如 `sed -i` 或者 `echo ... > 文件`。这类命令不在白名单里，要你批准才会执行，挡住它的是第 6 课的第三道边界。
+想让 sub-agent 彻底只读，可以让它遇到白名单以外的命令时直接拒绝，不问你。
+
 `task` 只给主 agent，所以 sub-agent 不能再派 sub-agent。不然一层套一层，很难控制花了多少钱。
 
 ## 为什么要拆
@@ -147,6 +150,15 @@ Anthropic 在《[How we built our multi-agent research system](https://www.anthr
 ### 更贵
 
 上面那次运行一共用了 30694 token，sub-agent 用掉一半以上。
+
+这两个数字是代码在 `chat()` 里累加的，每调用一次模型，就把返回的 `usage.total_tokens`（发过去的加上生成的）加到 `spent` 上：
+
+```js
+spent[who] += data.usage.total_tokens;
+```
+
+注意它和 `[sub-agent] 结束` 那一行的「估算 8130 token」不是一回事。8130 是 sub-agent 最后那份对话有多长；16740 是它 5 次调用加起来花了多少。前面读过的文件，每调用一次都要重新发一遍，每次都算钱。
+剧本模式不调用模型，没有用量可算，不打印这一行。
 
 sub-agent 自己的对话也是越来越长的，每调用一次模型，都要把它读过的文件再发一遍。
 主 agent 也没省多少：它派任务前自己读了 `SPEC.md`，拿到结论后又跑了一遍测试核对。同一份信息，被读了好几遍。
@@ -194,8 +206,7 @@ description: '交给 sub-agent 的完整任务说明：要查什么、查到什�
 
 第 7 课让 agent 先想清楚再动手，并且由代码检查它是不是真做完了。第 8 课让它把调查交给 sub-agent，保持自己的上下文干净。
 
-两课的东西都很简单：一个记计划的工具、一段检查、一次换了 `messages` 的循环。
-核心还是第 3 课那个循环。
+两课加的东西都不多：一个记计划的工具、一段检查、一次换了 `messages` 的循环。
 
 接下来是选读课：流程固定的时候，为什么不用 agent？然后第 3 部分给 agent 接上知识库。
 
@@ -212,9 +223,9 @@ description: '交给 sub-agent 的完整任务说明：要查什么、查到什�
 
 5 条：system、你的问题、带 `task` 调用的 assistant 消息、一条 `tool` 消息（sub-agent 的结论）、最后的回答。
 
-没有 `SPEC.md` 的内容。剧本里的主 agent 自己一个文件都没读，`SPEC.md` 和三个测试文件都是 sub-agent 读的。
+没有 `SPEC.md` 的内容。剧本里的主 agent 自己一个文件都没读，`SPEC.md` 和四个测试文件都是 sub-agent 读的。
 
-那些文件内容在 sub-agent 的 `subMessages` 里。终端里能看到 `[sub-agent] 结束。它的对话有 11 条消息……`，可 `task` 执行完，这个局部变量就没人用了。主 agent 只拿到了 `tool` 消息里那几行结论。
+那些文件内容在 sub-agent 的 `subMessages` 里。终端里能看到 `[sub-agent] 结束。它的对话有 13 条消息……`，可 `task` 执行完，这个局部变量就没人用了。主 agent 只拿到了 `tool` 消息里那几行结论。
 
 </details>
 
@@ -238,8 +249,6 @@ description: '交给 sub-agent 的完整任务说明：要查什么、查到什�
 
 就算派了，sub-agent 也改不了文件。它的工具列表里只有 `read_file` 和 `run_command`，看不到 `write_file`。
 它要是硬请求 `write_file`，`runAgent()` 里的 `allowed` 检查会拦下，交回「错误：你没有 write_file 这个工具」。
-它要是用 `run_command` 执行 `echo ... > src/checkout.js`，这条命令带 `>`，不在白名单里，会先问你。
-
-sub-agent 能做什么，看的是代码给了它哪些工具，不是 system prompt 里怎么说。
+它要是用 `run_command` 执行 `echo ... > src/checkout.js`，这条命令带 `>`，不在白名单里，会先问你，问的那一行带着 `[sub-agent]` 前缀。
 
 </details>

@@ -119,7 +119,7 @@ const tools = [
   },
 ];
 
-// 当前的计划。存在 messages 之外，第 4 课裁剪对话时不会丢。
+// 这次任务的计划。存在 messages 之外，第 4 课裁剪对话时不会丢。你每说一句话，就清空一次。
 let todos = [];
 
 function formatTodos() {
@@ -261,7 +261,8 @@ async function runAgent(messages) {
         console.log(`\n[检查] 已经打回了 ${MAX_CHECKS} 次，还是没通过，停下来交给你。\n${problem}`);
         return;
       }
-      console.log(`\n[检查] 还没做完，打回去：\n${problem.split('\n').slice(0, 6).join('\n')}\n……`);
+      const preview = problem.split('\n');
+      console.log(`\n[检查] 还没做完，打回去：\n${preview.slice(0, 6).join('\n')}${preview.length > 6 ? '\n……' : ''}`);
       messages.push({ role: 'user', content: `${CHECK_PREFIX} 你说做完了，但检查没通过：\n\n${problem}\n\n请继续，直到检查通过。如果做不到，说明原因。` });
       continue;
     }
@@ -306,6 +307,7 @@ while (true) {
   }
 
   messages.push({ role: 'user', content: input });
+  todos = []; // 计划只管这一次任务。不清空的话，上次没做完的计划会让下一个问题也被检查打回
   await runAgent(messages);
   saveSession();
 }

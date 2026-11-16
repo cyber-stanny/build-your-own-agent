@@ -61,11 +61,12 @@ const SPEC_STEPS = [
 const SUB_PROMPT = `读 SPEC.md 和 test/ 下的所有测试文件，逐条列出 SPEC 里的规则有没有测试覆盖。
 结论的格式：每条规则一行，写「有测试」或「没有测试」；最后单独列出没有测试的规则。`;
 
-// sub-agent 的剧本：读四个文件，然后交回结论。
+// sub-agent 的剧本：读五个文件，然后交回结论。
 const SUB_STEPS = [
   ['先读规则。', 'read_file', { path: 'SPEC.md' }],
   ['再读测试。', 'read_file', { path: 'test/coupon.test.js' }],
-  ['接着读。', 'read_file', { path: 'test/shipping.test.js' }],
+  ['接着读。', 'read_file', { path: 'test/cart.test.js' }],
+  ['还有两个。', 'read_file', { path: 'test/shipping.test.js' }],
   ['最后一个。', 'read_file', { path: 'test/checkout.test.js' }],
   [
     `规则 1、2（SAVE10、MINUS20、无效优惠码）、3、4、5、6 都有测试。

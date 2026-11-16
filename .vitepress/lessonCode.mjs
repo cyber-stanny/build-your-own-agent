@@ -53,7 +53,7 @@ function lessonCode(dir) {
 }
 
 // Vite 插件：在 VitePress 把 Markdown 转成页面之前，往各课 README.md 末尾追加「本课代码」。
-// agent.js 改了以后，开发服务器会重新生成对应的页面。
+// agent.js 改了以后，开发服务器会重新生成用到它的页面。
 export function lessonCodePlugin() {
   return {
     name: 'lesson-code',
@@ -62,7 +62,12 @@ export function lessonCodePlugin() {
       const match = id.match(/lessons\/(\d\d-[^/]+)\/README\.md$/);
       if (!match) return;
       const dir = match[1];
-      this.addWatchFile(path.join(LESSONS_DIR, dir, 'agent.js'));
+      // 本课和上一课的 agent.js 改了，都要重新生成这一页。文件不存在时不能登记，否则开发服务器会报错。
+      const index = lessons().findIndex((l) => l.dir === dir);
+      for (const l of lessons().slice(0, index + 1)) {
+        const file = path.join(LESSONS_DIR, l.dir, 'agent.js');
+        if (fs.existsSync(file)) this.addWatchFile(file);
+      }
       return src + lessonCode(dir);
     },
   };

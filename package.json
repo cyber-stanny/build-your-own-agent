@@ -1,0 +1,16 @@
+{
+  "name": "build-your-own-agent",
+  "private": true,
+  "type": "module",
+  "description": "这个 package.json 只用来生成学习页（VitePress）。各课代码不依赖任何包，直接用 node 运行。",
+  "scripts": {
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "diff": "9.0.0",
+    "mermaid": "12.2.0",
+    "vitepress": "1.6.4"
+  }
+}

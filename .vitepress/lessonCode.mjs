@@ -1,0 +1,69 @@
+// 给每课页尾加「本课代码」：agent.js 全文，以及它和上一课 agent.js 的 diff。
+// 只在生成页面时追加，README.md 本身不变。
+import fs from 'node:fs';
+import path from 'node:path';
+import { createTwoFilesPatch } from 'diff';
+
+const LESSONS_DIR = path.resolve(import.meta.dirname, '../lessons');
+const REPO = 'https://github.com/cyber-stanny/build-your-own-agent';
+
+// lessons/ 下的每个课程目录：编号、目录名、标题（README 的第一行 # 标题）。
+export function lessons() {
+  return fs
+    .readdirSync(LESSONS_DIR)
+    .filter((dir) => /^\d\d-/.test(dir) && fs.existsSync(path.join(LESSONS_DIR, dir, 'README.md')))
+    .sort()
+    .map((dir) => {
+      const readme = fs.readFileSync(path.join(LESSONS_DIR, dir, 'README.md'), 'utf8');
+      return { dir, number: Number(dir.slice(0, 2)), title: readme.match(/^# (.+)$/m)[1] };
+    });
+}
+
+// 代码块的围栏要比代码里出现过的反引号更长，否则代码里的 ``` 会提前结束代码块。
+function fenced(lang, code) {
+  const longest = Math.max(2, ...(code.match(/`+/g) ?? []).map((s) => s.length));
+  const fence = '`'.repeat(longest + 1);
+  return `${fence}${lang}\n${code.trimEnd()}\n${fence}`;
+}
+
+function lessonCode(dir) {
+  const file = path.join(LESSONS_DIR, dir, 'agent.js');
+  if (!fs.existsSync(file)) return '';
+  const code = fs.readFileSync(file, 'utf8');
+  const lines = code.trimEnd().split('\n').length;
+  const all = lessons();
+  const index = all.findIndex((l) => l.dir === dir);
+  const prev = all.slice(0, index).reverse().find((l) => fs.existsSync(path.join(LESSONS_DIR, l.dir, 'agent.js')));
+
+  const parts = [
+    '## 本课代码',
+    `这一课的完整代码是 [agent.js](${REPO}/blob/main/lessons/${dir}/agent.js)，共 ${lines} 行。` +
+      `没有 API key 时用到的剧本在 [mock.js](${REPO}/blob/main/lessons/${dir}/mock.js)。`,
+  ];
+  if (prev) {
+    const prevCode = fs.readFileSync(path.join(LESSONS_DIR, prev.dir, 'agent.js'), 'utf8');
+    const patch = createTwoFilesPatch(`${prev.dir}/agent.js`, `${dir}/agent.js`, prevCode, code, '', '')
+      .split('\n')
+      .slice(1) // 去掉开头的 ==== 分隔线
+      .join('\n');
+    parts.push(`::: details 和${prev.title.split('：')[0]}相比改了什么\n${fenced('diff', patch)}\n:::`);
+  }
+  parts.push(`::: details agent.js 全文\n${fenced('js', code)}\n:::`);
+  return `\n\n${parts.join('\n\n')}\n`;
+}
+
+// Vite 插件：在 VitePress 把 Markdown 转成页面之前，往各课 README.md 末尾追加「本课代码」。
+// agent.js 改了以后，开发服务器会重新生成对应的页面。
+export function lessonCodePlugin() {
+  return {
+    name: 'lesson-code',
+    enforce: 'pre',
+    transform(src, id) {
+      const match = id.match(/lessons\/(\d\d-[^/]+)\/README\.md$/);
+      if (!match) return;
+      const dir = match[1];
+      this.addWatchFile(path.join(LESSONS_DIR, dir, 'agent.js'));
+      return src + lessonCode(dir);
+    },
+  };
+}

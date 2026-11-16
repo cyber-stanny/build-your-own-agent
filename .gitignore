@@ -25,3 +25,7 @@ case-study/runtime/memory/state.json
 
 # 本地会话交接
 CLAUDE.local.md
+
+# 学习页（VitePress）
+.vitepress/cache/
+.vitepress/dist/

@@ -12,7 +12,8 @@
 - 第 0 课只讲 Chatbot 与 Agent 的本质区别（谁推动循环）+ 对照演示。
 - 第 11–12 课框架用 pi（`@earendil-works/pi-agent-core` / `pi-ai`），锁定版本。
 - 第 17 课必须讲 OpenClaw 从 pi 起家、后来把运行时收进自己仓库的演变，并接回第 11 课「框架替你做了什么」。
-- 课文先放在仓库里：每课一个目录，课文是 `README.md`，代码快照放在同一目录。以后要不要加文档站点再说。
+- 课文放在仓库里：每课一个目录，课文是 `README.md`，代码快照放在同一目录。
+- 学习页用 VitePress（配置在 `.vitepress/`，依赖锁定在根目录 `package.json`），直接读各课 README，不复制内容。侧边栏按 `lessons/` 下已有的目录自动生成；有 `agent.js` 的课，页尾自动加「本课代码」（全文 + 与上一课的 diff），课文里不要再手写这一节。本地 `npm run docs:dev` 预览；部署到 GitHub Pages 等作者审完课程再加。
 - 真实模型优先：默认 DeepSeek，代码只依赖 OpenAI 兼容接口，用环境变量切换 base URL / model。Mock 只做兜底，输出显式标 `[剧本]`。
 - 第 1 部分的代码约定：每课目录里是 `agent.js`（文件名不变，方便 diff）和 `mock.js`（剧本模式）。环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，默认 `https://api.deepseek.com` + `deepseek-flash`。第 3 课起 agent 会改文件，课文让读者在 `/tmp/cart-demo`（第 0 课 demo 的副本）里运行。
 - 每课：标题是一个问题；结尾一两道选做练习，形式是「预测改动后的结果 → 运行对照 → 附答案和解释」，预测对象是机制（messages 内容、停在哪一轮等），不是模型的具体回答。正文不穿插「对应源码」表，真实实现集中在第 16–17 课（pi-coding-agent、OpenClaw）。

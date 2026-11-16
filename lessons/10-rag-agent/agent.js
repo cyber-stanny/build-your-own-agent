@@ -17,7 +17,7 @@ const MODE = process.argv.includes('--pre') ? 'pre' : 'tool'; // pre：代码先
 
 const SYSTEM_PROMPT = `你是这门 agent 课程的答疑助手，回答读者关于课程内容的问题。
 只根据检索到的课文回答，回答要简短，先说结论。课文里找不到的，就说课文里没有讲，不要自己编。
-引用课文时，在句子后面用方括号标出块的编号，例如 [04-context#12]。
+引用课文时，在句子后面用方括号标出块的编号，例如 [04-context#12]，每个编号单独用一对方括号。
 ${
   MODE === 'tool'
     ? '回答之前，先用 search_docs 检索课文。一次没找到，可以换个说法或关键词再查。'
@@ -60,17 +60,21 @@ async function runTool(name, argsJson) {
   }
 }
 
+// 找出一段文字里的引用编号。方括号里带 # 的都算，这样连 [04-context#忘事] 这种编得不像样的也能抓到；
+// 一对方括号里写了好几个的，比如 [04-context#3, 04-context#4]，按逗号、顿号、空格拆开。
+function citedIds(text) {
+  return [...text.matchAll(/\[([^[\]]*#[^[\]]*)\]/g)]
+    .flatMap(([, inside]) => inside.split(/[,，、\s]+/))
+    .filter((id) => id.includes('#'));
+}
+
 // 检查引用：回答里标的每个编号，模型真的看到过吗？
 // 检索结果在工具结果里（默认模式），或者在问题前面（--pre 模式）。编号不在这些地方的，多半是模型编的。
-// 只要是方括号里带 # 的，都当成引用来查，这样连 [04-context#忘事] 这种编得不像样的也能抓到。
 function checkCitations(messages) {
-  const idPattern = /\[([\w-]+#[^\]\s]+)\]/g;
-  const retrieved = new Set();
-  for (const m of messages) {
-    if (m.role === 'tool' || m.role === 'user') for (const [, id] of m.content.matchAll(idPattern)) retrieved.add(id);
-  }
-  const answer = messages.at(-1).content ?? '';
-  const cited = [...new Set([...answer.matchAll(idPattern)].map(([, id]) => id))];
+  const last = messages.at(-1);
+  if (last.role !== 'assistant') return; // 打满 MAX_STEPS 停下的，没有最后的回答可查
+  const retrieved = new Set(messages.filter((m) => m.role === 'tool' || m.role === 'user').flatMap((m) => citedIds(m.content)));
+  const cited = [...new Set(citedIds(last.content ?? ''))];
   if (cited.length === 0) return console.log('\n[引用] 回答里没有标引用');
   for (const id of cited) console.log(`\n[引用] ${id} ${retrieved.has(id) ? '检索到过' : '没有检索到过，可能是编的'}`);
 }

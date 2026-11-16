@@ -21,15 +21,18 @@
 diff lessons/04-context/agent.js lessons/10-rag-agent/agent.js
 ```
 
-主要的改动是三处：
+主要的改动有四处：
 
-1. 三个改代码的工具，换成了一个 `search_docs`，它调用第 9 课的 `hybridSearch()`；
+1. 读文件、写文件、跑测试三个工具，换成了一个 `search_docs`，它调用第 9 课的 `hybridSearch()`；
 2. system prompt 换成了答疑助手的说明；
-3. 回答完以后，多了一步检查引用。
+3. 多了一个 `--pre` 参数，切换到先检索的接法：代码自己检索，把结果拼进你的问题，请求里也不再带工具；
+4. 回答完以后，多了一步检查引用。
+
+后面会一处一处讲。
 
 ## 跑起来
 
-这一课的 agent 只读课文，不改任何文件，直接在仓库根目录运行。检索用的 embedding 和第 9 课一样，第 9 课配好了，这里就不用再配。
+这一课的 agent 只读课文，不改你的文件，直接在仓库根目录运行。第一次运行时它会建索引，写一个 `index.json`，和第 9 课是同一个文件。检索用的 embedding 和第 9 课一样，第 9 课配好了，这里就不用再配。
 
 ```bash
 node lessons/10-rag-agent/agent.js
@@ -91,7 +94,7 @@ async function search(query) {
 `TOP_K` 是 4，每次取 4 块。
 
 检索、拼进问题、调用模型，这三步的顺序是代码写死的，模型只负责最后一步。
-按选读课的说法，这是一个 workflow，而且是最简单的链式：两步，前一步的输出是后一步的输入。
+步骤是代码写死的。Anthropic 在《[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)》里把这种由预先写好的代码路径编排模型的系统叫 workflow，以区别于由模型自己决定流程的 agent（选读课专门讲了 workflow）。
 很多人说的 RAG，指的就是这种做法。
 
 ## 第二种：把检索做成工具
@@ -114,7 +117,7 @@ async function search(query) {
 if (name === 'search_docs') return await search(args.query);
 ```
 
-检索要等 embedding 接口返回，所以 `runTool()` 从这一课起是 `async` 的，和第 6 课等你确认时一样。
+检索要等 embedding 接口返回，所以 `runTool()` 改成了 `async`，调用它的地方加上了 `await`。
 
 system prompt 里告诉它先查再答：
 
@@ -163,6 +166,7 @@ Anthropic 在《[Effective context engineering for AI agents](https://www.anthro
 05-memory#1   第 5 课：怎么让它记住你？
 ```
 
+第 7 课讲的是让 agent 先列计划再动手，计划存在一个叫 `todos` 的变量里。
 模型根据这几块回答说：第 7 课不是用来解决忘事的，它解决的是跑偏和没做完就说做完了。这句话不算错，可它漏掉了第 7 课里正好和忘事有关的一句：`todos` 存在 `messages` 之外，第 4 课的裁剪碰不到它。那句在 `07-plan#6` 里，没被检索出来。
 
 工具模式下，模型知道前面在聊什么，查了 4 次：
@@ -199,8 +203,8 @@ Anthropic 在《[Effective context engineering for AI agents](https://www.anthro
 | 先检索（`--pre`） | 3 次 | 3 次 | 3205 |
 | 检索是工具 | 6 次 | 6 次 | 6896 |
 
-工具模式每个问题至少多调用一次模型：先决定查什么，查完再回答。查到的结果也都留在 `messages` 里，越积越多。
-先检索的做法每个问题只调用一次，结果可以预知。
+工具模式下，每个要查的问题至少多调用一次模型：先决定查什么，查完再回答。查到的结果也都留在 `messages` 里，越积越多。
+先检索的做法每个问题固定检索一次、调用一次模型。
 
 ### 怎么选
 
@@ -220,20 +224,24 @@ Anthropic 在《[Effective context engineering for AI agents](https://www.anthro
 二是 system prompt 里要求它引用：
 
 ```
-引用课文时，在句子后面用方括号标出块的编号，例如 [04-context#12]。
+引用课文时，在句子后面用方括号标出块的编号，例如 [04-context#12]，每个编号单独用一对方括号。
 ```
 
 三是代码在回答完以后检查一遍：
 
 ```js
+// 找出一段文字里的引用编号。方括号里带 # 的都算；一对方括号里写了好几个的，按逗号、顿号、空格拆开。
+function citedIds(text) {
+  return [...text.matchAll(/\[([^[\]]*#[^[\]]*)\]/g)]
+    .flatMap(([, inside]) => inside.split(/[,，、\s]+/))
+    .filter((id) => id.includes('#'));
+}
+
 function checkCitations(messages) {
-  const idPattern = /\[([\w-]+#[^\]\s]+)\]/g;
-  const retrieved = new Set();
-  for (const m of messages) {
-    if (m.role === 'tool' || m.role === 'user') for (const [, id] of m.content.matchAll(idPattern)) retrieved.add(id);
-  }
-  const answer = messages.at(-1).content ?? '';
-  const cited = [...new Set([...answer.matchAll(idPattern)].map(([, id]) => id))];
+  const last = messages.at(-1);
+  if (last.role !== 'assistant') return; // 打满 MAX_STEPS 停下的，没有最后的回答可查
+  const retrieved = new Set(messages.filter((m) => m.role === 'tool' || m.role === 'user').flatMap((m) => citedIds(m.content)));
+  const cited = [...new Set(citedIds(last.content ?? ''))];
   if (cited.length === 0) return console.log('\n[引用] 回答里没有标引用');
   for (const id of cited) console.log(`\n[引用] ${id} ${retrieved.has(id) ? '检索到过' : '没有检索到过，可能是编的'}`);
 }
@@ -241,13 +249,14 @@ function checkCitations(messages) {
 
 检索结果要么在 `tool` 消息里（工具模式），要么在 `user` 消息里（`--pre` 模式）。把这些消息里出现过的编号收集起来，再看回答里引用的编号在不在里面。
 
-只要是方括号里带 `#` 的，都当成引用来查。这样连 `[04-context#忘事是裁出来的]` 这种编得不像样的也能抓到（见练习 2）。
+方括号里带 `#` 的都当成引用来查，不管格式对不对。这样连 `[04-context#忘事是裁出来的]` 这种编得不像样的也能抓到（见练习 2）。
+模型有时会把几个编号写进同一对方括号，比如 `[04-context#3, 04-context#4]`，所以拆开再查。换成全角的【】就查不到了，system prompt 里要求每个编号单独一对方括号，就是为了让格式固定下来。
 
-这和第 7 课的检查是同一个思路：模型说的话，用代码能拿到的事实去核对。
+这道检查做的事很简单：模型说它引用了哪块，代码就去核对它是不是真的看到过那块。
 它能发现的是：模型引用了一块它根本没看到过的课文。
-它发现不了的是：块确实检索到了，可那一块里并没有说模型说的那件事。要查这个，得把每句话和它引用的那块对比，通常要再调用一次模型去判断。第 13 课的评测会用到这类做法。
+它发现不了的是：块确实检索到了，可那一块里并没有说模型说的那件事。要查这个，得把每句话和它引用的那块对比，通常要再调用一次模型去判断。
 
-检查只是打印出来，不会把模型打回去。想让它更严格，可以照第 7 课的做法，发现编的引用就发一条检查消息让它重答。
+检查只是打印出来，不会把模型打回去。想让它更严格，可以在发现编的引用时，往 `messages` 里加一条消息说明问题，让它重新回答。
 
 ## 第 3 部分做完了
 
@@ -286,24 +295,23 @@ return results.map(({ chunk }) => `${chunk.title} > ${chunk.heading}\n${chunk.te
 
 然后问「agent 为什么会忘记我之前说的话？」。
 
-先预测：模型还能标出正确的引用吗？`[引用]` 会打印什么？
+先预测：检查引用时，`retrieved` 里会有几个编号？回答里不管标了什么编号，检查都会怎么判？
 
 <details>
 <summary>答案</summary>
 
-不能。检索结果里没有编号，模型不知道每块叫什么。
+`retrieved` 是空的。检索结果里没有编号，工具结果和问题里也就找不到任何方括号里带 `#` 的东西。
+所以回答里标的任何编号，都会被判成「没有检索到过，可能是编的」。
 
-用真实模型试了两次，结果不一样。一次是干脆不标引用，`[引用]` 打印「回答里没有标引用」。另一次它自己编了一个：
+模型这时不知道每块叫什么。用真实模型试了两次，一次是干脆不标引用，`[引用]` 打印「回答里没有标引用」。另一次它自己编了一个：
 
 ```
 ……被删掉的内容对模型来说就等于从未发生过。[04-context#忘事是裁出来的]
 ```
 
 `#` 后面是小节的标题，前面的 `04-context` 是它从 system prompt 里那个例子 `[04-context#12]` 照着改出来的。
-这时 `[引用]` 会打印 `04-context#忘事是裁出来的 没有检索到过，可能是编的`：工具结果里一个编号都没有，`retrieved` 是空的，回答里引用的任何编号都会被判成编的。
+这时 `[引用]` 打印的是 `04-context#忘事是裁出来的 没有检索到过，可能是编的`。
 
 剧本模式下，剧本靠检索结果里的编号找第一块，找不到，就回答「没有检索到相关的内容」，`[引用]` 打印「回答里没有标引用」。
-
-引用要可信，编号得由代码放进检索结果里，再由代码核对。
 
 </details>

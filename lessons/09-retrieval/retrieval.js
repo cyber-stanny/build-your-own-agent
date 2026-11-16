@@ -7,8 +7,13 @@ import path from 'node:path';
 import { mockEmbed, MOCK_MODEL } from './mock.js';
 
 const EMBED_BASE_URL = process.env.EMBED_BASE_URL ?? 'https://api.siliconflow.cn/v1';
-const EMBED_API_KEY = process.env.EMBED_API_KEY ?? process.env.LLM_API_KEY;
+// 没填 EMBED_API_KEY 时，只有模型本来就用硅基流动，才借用 LLM_API_KEY。DeepSeek 的 key 硅基流动认不了。
+const sameProvider = (process.env.LLM_BASE_URL ?? '').includes('siliconflow');
+const EMBED_API_KEY = process.env.EMBED_API_KEY ?? (sameProvider ? process.env.LLM_API_KEY : undefined);
 const EMBED_MODEL = EMBED_API_KEY ? (process.env.EMBED_MODEL ?? 'BAAI/bge-m3') : MOCK_MODEL;
+if (!EMBED_API_KEY) {
+  console.log('[剧本] 没有可用的 embedding key（.env 里填 EMBED_API_KEY），embedding 用字符统计代替，结果只能演示流程。\n');
+}
 
 const LESSONS_DIR = path.resolve(import.meta.dirname, '..');
 const INDEX_FILE = path.join(import.meta.dirname, 'index.json');

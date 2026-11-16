@@ -23,6 +23,8 @@ export function mockChat(messages) {
   const first = last.content.match(/\[([^\]]+#\d+)\] .+ > (.+)/);
 
   if (first) return reply(`检索到的第一块是「${first[2]}」，答案应该在这一节里 [${first[1]}]。`);
-  if (last.role === 'user') return reply('我先查一下课文。', 'search_docs', { query: last.content });
+  // --pre 模式下请求里没有工具，不能去调 search_docs。
+  const preRetrieved = last.content.startsWith('下面是从课文里检索到的内容');
+  if (last.role === 'user' && !preRetrieved) return reply('我先查一下课文。', 'search_docs', { query: last.content });
   return reply('没有检索到相关的内容，课文里可能没有讲。');
 }

@@ -29,3 +29,6 @@ CLAUDE.local.md
 # 学习页（VitePress）
 .vitepress/cache/
 .vitepress/dist/
+
+# agent 运行时在当前目录留下的 session 和 memory
+.agent/

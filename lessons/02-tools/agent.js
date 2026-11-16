@@ -46,10 +46,13 @@ async function chat(messages) {
 }
 
 // 从终端读一行输入。输入结束（Ctrl+D）时返回 null。
-const rl = readline.createInterface({ input: process.stdin });
+// 传了 output，readline 才会自己处理退格这些编辑键，中文才能一个字一个字地删。
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+rl.on('SIGINT', () => process.exit(130)); // 这样一来 Ctrl+C 也归 readline 管了，要自己退出
 const lines = rl[Symbol.asyncIterator]();
 async function ask(prompt) {
-  process.stdout.write(prompt);
+  rl.setPrompt(prompt);
+  rl.prompt();
   const { value, done } = await lines.next();
   return done ? null : value;
 }

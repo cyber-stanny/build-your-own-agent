@@ -1,6 +1,7 @@
 // 第 8 课：一个 agent 不够用怎么办？
 // 在第 7 课的 agent 上加一个 task 工具：把一项调查交给 sub-agent。
 // sub-agent 就是同一个 runAgent 循环，只是换了一份全新的 messages 和更少的工具，做完只把结论交回来。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

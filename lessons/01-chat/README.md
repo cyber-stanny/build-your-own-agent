@@ -11,10 +11,20 @@
 
 ## 跑起来
 
-需要 Node 24 和一个 DeepSeek 的 API key（在 [DeepSeek 开放平台](https://platform.deepseek.com) 申请）。在仓库根目录运行：
+需要 Node 24 和一个 DeepSeek 的 API key（在 [DeepSeek 开放平台](https://platform.deepseek.com) 申请）。
+
+在仓库根目录把 `.env.example` 复制成 `.env`，填上你的 key：
 
 ```bash
-export LLM_API_KEY=你的key
+cp .env.example .env
+# 编辑 .env，把 LLM_API_KEY=你的key 改成真实的 key
+```
+
+`.env` 已经写进了 `.gitignore`，不会被提交。各课的代码启动时会自动读取它，用的是 Node 自带的 `process.loadEnvFile()`，不需要装任何包。
+
+然后运行：
+
+```bash
 node lessons/01-chat/agent.js
 ```
 
@@ -30,20 +40,28 @@ node lessons/01-chat/agent.js
 
 按 Ctrl+D 退出。
 
-代码只依赖 OpenAI 兼容的接口，换别家模型只要再设两个环境变量。比如用硅基流动上的 DeepSeek：
+代码只依赖 OpenAI 兼容的接口，换别家模型只要在 `.env` 里再填两项。比如用硅基流动上的 DeepSeek：
 
 ```bash
-export LLM_BASE_URL=https://api.siliconflow.cn/v1
-export LLM_MODEL=deepseek-ai/DeepSeek-V4.1-Flash
+LLM_BASE_URL=https://api.siliconflow.cn/v1
+LLM_MODEL=deepseek-ai/DeepSeek-V4.1-Flash
 ```
 
-不设的话，默认是 `https://api.deepseek.com` 和 `deepseek-flash`。
+不填的话，默认是 `https://api.deepseek.com` 和 `deepseek-flash`。
+
+在终端里 `export` 这三个变量也可以，`export` 过的优先，`.env` 不会覆盖它们。
 
 没有 key 也能跑。
-不设 `LLM_API_KEY`，程序会进入剧本模式：回复都是预设的，开头标着 `[剧本]`，不会调用模型。
+没有 `.env`，也没有设 `LLM_API_KEY`，程序会进入剧本模式：回复都是预设的，开头标着 `[剧本]`，不会调用模型。
+已经有了 `.env`，又想看剧本模式，就在命令前面加上 `LLM_API_KEY=`，把 key 临时设成空：
+
+```bash
+LLM_API_KEY= node lessons/01-chat/agent.js
+```
+
 剧本模式看不到模型真实的表现，但这一课要看的 messages 怎么变化，照样看得到。
 
-后面每一课都用这三个环境变量，不再重复。
+后面每一课都这样读取配置，不再重复。
 
 ## 一次调用发了什么
 

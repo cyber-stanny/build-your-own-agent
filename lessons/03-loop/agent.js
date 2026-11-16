@@ -1,5 +1,6 @@
 // 第 3 课：怎么让它一直干到做完？
 // 把第 2 课的「调用一次工具」换成循环：模型要工具就给它，直到它不再要工具为止。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

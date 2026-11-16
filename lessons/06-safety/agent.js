@@ -1,6 +1,7 @@
 // 第 6 课：怎么防止它闯祸？
 // 把第 5 课的 run_tests 换成能跑任意命令的 run_command，再加三道边界：
 // 文件只能在项目目录里读写；白名单里的命令直接跑；其余命令先问你。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

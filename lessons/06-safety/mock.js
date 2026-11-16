@@ -7,7 +7,7 @@
 //   5. 你的话里出现文件路径，就请求读取它。
 // 工具调用是真的执行的，只有「下一步做什么」是写死的。
 if (!process.env.LLM_API_KEY) {
-  console.log('[剧本] 没有设置 LLM_API_KEY，下面的回复都是预设的，不会调用模型。');
+  console.log('[剧本] 没有读到 LLM_API_KEY（.env 里没有，也没有 export），下面的回复都是预设的，不会调用模型。');
 }
 
 const FIXED_PRICE = `export function applyDiscount(price, percent) {

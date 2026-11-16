@@ -214,7 +214,7 @@ description: '交给 sub-agent 的完整任务说明：要查什么、查到什�
 
 ### 练习 1：主 agent 的 messages 里有什么
 
-不设 `LLM_API_KEY`，用剧本模式在一份新的 demo 副本里说「调查一下 SPEC 里的规则有没有都被测试覆盖」，跑完后输入 `/messages`。
+用剧本模式（命令前加 `LLM_API_KEY=`）在一份新的 demo 副本里说「调查一下 SPEC 里的规则有没有都被测试覆盖」，跑完后输入 `/messages`。
 
 先预测：主 agent 的 `messages` 有几条？里面有 `SPEC.md` 的内容吗？sub-agent 读过的那几个文件去哪了？
 

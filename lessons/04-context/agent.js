@@ -1,5 +1,6 @@
 // 第 4 课：它为什么会忘事，又为什么会撑爆？
 // 在第 3 课的 agent 上加上下文管理：估算 token，截断太长的工具结果，按完整的轮次裁掉旧对话。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

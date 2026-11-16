@@ -1,5 +1,6 @@
 // 第 5 课：怎么让它记住你？
 // 在第 4 课的 agent 上加两样东西：session 把这次对话存下来，下次接着聊；memory 记下跨对话还用得上的事。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

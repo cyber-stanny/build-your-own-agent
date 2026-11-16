@@ -1,5 +1,6 @@
 // 第 1 课：怎么和模型说话？
 // 一个终端里的 chatbot：你说一句，它回一句。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import readline from 'node:readline';
 import { mockChat } from './mock.js';
 

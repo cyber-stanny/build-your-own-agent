@@ -1,5 +1,6 @@
 // 第 2 课：模型怎么用工具？
 // 在第 1 课的 chatbot 上加一个 read_file 工具：模型提出请求，代码去执行，再把结果交回给模型。
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { mockChat } from './mock.js';

@@ -1,7 +1,7 @@
 // 剧本模式：没有设置 LLM_API_KEY 时，用固定规则代替模型回复。
 // 规则：你的话里出现文件路径（比如 src/cart.js），就请求读取它；读到以后，报告文件有几行。
 if (!process.env.LLM_API_KEY) {
-  console.log('[剧本] 没有设置 LLM_API_KEY，下面的回复都是预设的，不会调用模型。');
+  console.log('[剧本] 没有读到 LLM_API_KEY（.env 里没有，也没有 export），下面的回复都是预设的，不会调用模型。');
 }
 
 export function mockChat(messages) {

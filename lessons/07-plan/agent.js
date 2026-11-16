@@ -1,6 +1,7 @@
 // 第 7 课：怎么让它想清楚再动手？
 // 在第 6 课的 agent 上加两样东西：update_todos 工具让它先列计划、做完一项勾一项；
 // 它说做完了的时候，代码再检查一遍：计划都勾完了吗？改过代码的话，测试都过了吗？
+import '../env.js'; // 读取仓库根目录的 .env，要放在最前面，剧本模式要靠它判断有没有 key
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

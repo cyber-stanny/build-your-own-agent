@@ -200,9 +200,19 @@ function checkDone(changedFiles) {
 ```
 
 1. 计划里有没有没勾掉的项。
-2. 这次任务里调用过 `write_file` 的话，跑一遍 `npm test`，看退出码是不是 0。
+2. 这次任务里用 `write_file` 成功写过文件的话，跑一遍 `npm test`，看退出码是不是 0。
 
 只是问个问题，没改文件，就不跑测试。不然你问一句「cart.js 有几个参数」，它也会被失败的测试拦住，被逼着去修代码。
+
+`changedFiles` 是在执行完工具以后才设的：
+
+```js
+const result = truncate(await runTool(call.function.name, call.function.arguments));
+// 写成功了才算改过文件。写到项目外面被拦下的，文件并没有变。
+if (call.function.name === 'write_file' && result.startsWith('已写入')) changedFiles = true;
+```
+
+只看模型请求了 `write_file` 还不够。写到项目外面会被第 6 课的 `checkPath()` 拦下，返回的是一条错误，文件根本没变。这时也去跑测试，demo 里本来就失败的测试会把它打回去，逼它修一堆它没碰过的代码。
 
 检查不通过，代码就往 `messages` 里加一条 `user` 消息，把问题告诉它，然后 `continue`，循环接着转。
 这和第 3 课把工具的报错交回给模型是同一个思路，只是这一次，是代码主动去看结果。

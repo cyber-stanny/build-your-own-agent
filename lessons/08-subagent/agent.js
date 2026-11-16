@@ -324,11 +324,12 @@ async function runAgent(messages, { tools: toolset = MAIN_TOOLS, who = 'main' } 
 
     for (const call of reply.tool_calls) {
       const name = call.function.name;
-      if (name === 'write_file') changedFiles = true;
       console.log(`\n${tag(who)}[工具] ${name} ${call.function.arguments.slice(0, 80)}`);
       // 模型只能用这次给它的工具。sub-agent 就算请求 write_file，这里也会拦下。
       const allowed = toolset.some((t) => t.function.name === name);
       const result = allowed ? truncate(await runTool(name, call.function.arguments, who)) : `错误：你没有 ${name} 这个工具`;
+      // 写成功了才算改过文件。写到项目外面被拦下的，文件并没有变。
+      if (name === 'write_file' && result.startsWith('已写入')) changedFiles = true;
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }

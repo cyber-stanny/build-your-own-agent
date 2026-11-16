@@ -269,9 +269,10 @@ async function runAgent(messages) {
     }
 
     for (const call of reply.tool_calls) {
-      if (call.function.name === 'write_file') changedFiles = true;
       console.log(`\n[工具] ${call.function.name} ${call.function.arguments.slice(0, 80)}`);
       const result = truncate(await runTool(call.function.name, call.function.arguments));
+      // 写成功了才算改过文件。写到项目外面被拦下的，文件并没有变。
+      if (call.function.name === 'write_file' && result.startsWith('已写入')) changedFiles = true;
       messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   }

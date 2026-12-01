@@ -35,3 +35,7 @@ CLAUDE.local.md
 
 # 第 9 课的检索索引（切块和 embedding），运行时生成
 lessons/09-retrieval/index.json
+
+# CodeArts Doer 的本地配置
+.codeartsdoer/
+.security/

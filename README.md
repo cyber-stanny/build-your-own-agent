@@ -7,6 +7,7 @@
 写给会 JS/TS、调过 API，但还没做过 agent 的开发者。
 
 - 课程大纲：[docs/outline.md](docs/outline.md)
+- 在线学习页：<https://cyber-stanny.github.io/build-your-own-agent/>
 - 本地预览学习页：`npm install && npm run docs:dev`，然后打开终端里显示的地址。课程代码本身不需要 `npm install`。
 
 已写好的课（初稿）：

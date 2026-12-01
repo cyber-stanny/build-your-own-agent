@@ -13,7 +13,7 @@
 - 第 11–12 课框架用 pi（`@earendil-works/pi-agent-core` / `pi-ai`），锁定版本。
 - 第 17 课必须讲 OpenClaw 从 pi 起家、后来把运行时收进自己仓库的演变，并接回第 11 课「框架替你做了什么」。
 - 课文放在仓库里：每课一个目录，课文是 `README.md`，代码快照放在同一目录。
-- 学习页用 VitePress（配置在 `.vitepress/`，依赖锁定在根目录 `package.json`），直接读各课 README，不复制内容。侧边栏按 `lessons/` 下已有的目录自动生成；有 `agent.js` 的课，页尾自动加「本课代码」（全文 + 与上一课的 diff），课文里不要再手写这一节。本地 `npm run docs:dev` 预览；部署到 GitHub Pages 等作者审完课程再加。
+- 学习页用 VitePress（配置在 `.vitepress/`，依赖锁定在根目录 `package.json`），直接读各课 README，不复制内容。侧边栏按 `lessons/` 下已有的目录自动生成；有 `agent.js` 的课，页尾自动加「本课代码」（全文 + 与上一课的 diff），课文里不要再手写这一节。本地 `npm run docs:dev` 预览；推送到 `main` 后由 GitHub Actions（`.github/workflows/deploy.yml`）发布到 GitHub Pages。
 - 真实模型优先：默认 DeepSeek，代码只依赖 OpenAI 兼容接口，用环境变量切换 base URL / model。Mock 只做兜底，输出显式标 `[剧本]`。
 - 第 1 部分的代码约定：每课目录里是 `agent.js`（文件名不变，方便 diff）和 `mock.js`（剧本模式）。环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，默认 `https://api.deepseek.com` + `deepseek-flash`。各课 `agent.js`（和 `workflows/llm.js`）第一行 `import '../env.js'`，用 `process.loadEnvFile()` 读仓库根目录的 `.env`（已 gitignore，模板是 `.env.example`），已 export 的变量优先。作者的 `.env` 配的是硅基流动上的 DeepSeek，验证课程时直接跑即可；要剧本模式就在命令前加 `LLM_API_KEY=`。第 3 课起 agent 会改文件，课文让读者在 `/tmp/cart-demo`（第 0 课 demo 的副本）里运行；第 7–8 课换成 `lessons/07-plan/demo`（结算功能，SPEC.md + 测试），副本放 `/tmp/shop`。选读课放在不编号的 `lessons/workflows/`，三个例子共用 `llm.js`。
 - 第 3 部分：第 9 课只写检索（`lessons/09-retrieval/retrieval.js` 是库，`search.js` 是命令行），第 10 课从第 4 课的 agent 改，`import` 第 9 课的 `retrieval.js`。embedding 用硅基流动的 `BAAI/bge-m3`（2026-11 核实免费），环境变量 `EMBED_API_KEY`（不填就用 `LLM_API_KEY`）/ `EMBED_BASE_URL` / `EMBED_MODEL`。知识库是第 0–8 课和选读课的 README，不含第 9–10 课自己，免得例子里的问题搜到课文里的原句。
